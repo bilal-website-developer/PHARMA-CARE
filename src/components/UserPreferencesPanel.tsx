@@ -90,7 +90,7 @@ export function UserPreferencesPanel({
           <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-primary">Personal settings</p>
           <h2 className="mt-0.5 text-lg font-black text-text">Display preferences</h2>
         </div>
-        <p className="text-[11px] text-muted">Only affects your account on this computer.</p>
+        <p className="text-[11px] text-muted">Only affects your account on this site in this browser.</p>
       </header>
 
       {notice && <p role="status" className="rounded-control border border-warning/40 bg-warning/10 px-2.5 py-1.5 text-xs text-text">{notice}</p>}

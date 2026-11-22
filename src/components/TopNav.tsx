@@ -1,13 +1,15 @@
 import React, { useEffect, useRef, useState } from 'react';
 import type { KeyboardEvent as ReactKeyboardEvent } from 'react';
-import { ChevronDown, LogOut } from 'lucide-react';
+import { ChevronDown, LogOut, Type } from 'lucide-react';
 import { ROLE_LABELS, UserRole } from '../types/pharmacy';
 import PharmaLogo from './PharmaLogo';
 import { StockAlertBell } from './StockAlertBell';
 import {
   applyUserDisplayPreferences,
   readUserDisplayPreferences,
+  saveUserDisplayPreferences,
   USER_DISPLAY_PREFERENCES_EVENT,
+  type UserTextSizePreference,
 } from '../utils/userDisplayPreferences';
 
 interface TopNavProps {
@@ -37,9 +39,10 @@ export const TopNav: React.FC<TopNavProps> = ({
   onOpenProducts,
   compact = false,
 }) => {
-  const [animationsEnabled, setAnimationsEnabled] = useState(() =>
-    readUserDisplayPreferences(userId, username).animationsEnabled
+  const [textSize, setTextSize] = useState<UserTextSizePreference>(() =>
+    readUserDisplayPreferences(userId, username).textSize
   );
+  const [preferenceNotice, setPreferenceNotice] = useState('');
   const [profileOpen, setProfileOpen] = useState(false);
   const profileRef = useRef<HTMLDivElement>(null);
   const profileButtonRef = useRef<HTMLButtonElement>(null);
@@ -47,22 +50,23 @@ export const TopNav: React.FC<TopNavProps> = ({
 
   useEffect(() => {
     const handlePreferencesChange = (event: Event) => {
-      const detail = (event as CustomEvent<{ userId?: string; preferences?: { animationsEnabled?: boolean } }>).detail;
-      if (detail?.userId === userId && detail.preferences) {
-        applyUserDisplayPreferences(detail.preferences as ReturnType<typeof readUserDisplayPreferences>);
-        setAnimationsEnabled(detail.preferences.animationsEnabled === true);
+      const detail = (event as CustomEvent<{ userId?: string }>).detail;
+      if (detail?.userId === userId) {
+        const preferences = readUserDisplayPreferences(userId, username);
+        applyUserDisplayPreferences(preferences);
+        setTextSize(preferences.textSize);
       }
     };
     const preferences = readUserDisplayPreferences(userId, username);
     applyUserDisplayPreferences(preferences);
-    setAnimationsEnabled(preferences.animationsEnabled);
+    setTextSize(preferences.textSize);
     window.addEventListener(USER_DISPLAY_PREFERENCES_EVENT, handlePreferencesChange);
     return () => window.removeEventListener(USER_DISPLAY_PREFERENCES_EVENT, handlePreferencesChange);
   }, [userId, username]);
 
   useEffect(() => {
     if (!profileOpen) return;
-    profileMenuRef.current?.querySelector<HTMLButtonElement>('[role="menuitem"]')?.focus();
+    profileMenuRef.current?.querySelector<HTMLButtonElement>('[role^="menuitem"]')?.focus();
     const closeOnOutsideClick = (event: PointerEvent) => {
       if (!profileRef.current?.contains(event.target as Node)) setProfileOpen(false);
     };
@@ -83,7 +87,7 @@ export const TopNav: React.FC<TopNavProps> = ({
   const handleProfileMenuKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
     if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
     event.preventDefault();
-    const items = profileMenuRef.current?.querySelectorAll<HTMLButtonElement>('[role="menuitem"]');
+    const items = profileMenuRef.current?.querySelectorAll<HTMLButtonElement>('[role^="menuitem"]');
     if (!items?.length) return;
     const currentIndex = Array.from(items).indexOf(document.activeElement as HTMLButtonElement);
     const nextIndex = event.key === 'ArrowDown'
@@ -95,6 +99,15 @@ export const TopNav: React.FC<TopNavProps> = ({
   const runProfileAction = (action: () => void) => {
     setProfileOpen(false);
     action();
+  };
+
+  const changeTextSize = (nextTextSize: UserTextSizePreference) => {
+    const preferences = readUserDisplayPreferences(userId, username);
+    if (!saveUserDisplayPreferences(userId, { ...preferences, textSize: nextTextSize })) {
+      setPreferenceNotice('Could not save text size in this browser.');
+      return;
+    }
+    setPreferenceNotice('');
   };
 
   return (
@@ -165,6 +178,32 @@ export const TopNav: React.FC<TopNavProps> = ({
               <div className="mb-1 border-b border-border px-3 py-2 md:hidden">
                 <div className="truncate text-xs font-bold text-text">{username}</div>
                 <div className="text-[10px] font-semibold uppercase text-muted">{ROLE_LABELS[currentRole]}</div>
+              </div>
+              <div role="group" aria-label="Text size" className="border-b border-border px-2 py-2">
+                <p className="mb-1.5 flex items-center gap-1 text-[10px] font-semibold text-muted">
+                  <Type aria-hidden="true" className="h-3 w-3" />
+                  Text size on this site
+                </p>
+                <div className="grid grid-cols-2 gap-1">
+                  {([
+                    { value: 'normal', label: 'Normal text' },
+                    { value: 'large', label: 'Large text' },
+                  ] as const).map(({ value, label }) => (
+                    <button
+                      key={value}
+                      type="button"
+                      role="menuitemradio"
+                      aria-checked={textSize === value}
+                      onClick={() => changeTextSize(value)}
+                      className={`rounded-control px-1.5 py-1.5 text-[10px] font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+                        textSize === value ? 'bg-primary text-white' : 'text-muted hover:bg-surface-2 hover:text-text'
+                      }`}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+                {preferenceNotice && <p role="status" className="mt-1.5 text-[10px] text-danger">{preferenceNotice}</p>}
               </div>
               <button
                 type="button"

@@ -193,6 +193,7 @@ Owner Q6 ACL evidence: direct authenticated writes exist on customers, khata_ent
 
 ## Changelog
 
+- 2026-11-22 — Compared localhost with `pharma-care-two-beryl.vercel.app`: the localhost screenshot matches current Super Admin rules (invoice count; no shop-only “My print requests”), while production shows behavior that contradicts `src/App.tsx` and `src/components/sidebarPages.ts`, indicating deployment drift. Large/Normal text is stored in origin-scoped browser storage (`html.large-ui` uses an 18px root font), so localhost and Vercel can retain different choices. Added a profile-menu text-size control accessible to Super Admins; choose Normal text separately on each site to match scale. Redeploy the current frontend to Vercel and hard-refresh to align production behavior; deployment was not performed from this workspace.
 - 2026-11-20 — Added exact-ID Sales History recovery for malformed successful POS RPC responses; unreconciled responses now explicitly warn to check Sales History before retrying. Replaced Dashboard/Reports client-side profit guesses with a permission-checked aggregate RPC, made chart values and bill counts always visible, hid the signed-in user from Manage Users, removed the Shop Admin “My Team” section and the untracked Close Day returns placeholder, and prepared owner-run profit and Settings-permission repair SQL. SQL was not run; profit display requires the owner to apply the new RPC package.
 - 2026-11-20 — Confirmed long Sales History invoice numbers are UUID-derived and return lookup requires the exact value; QR scanning avoids manual re-entry. A short per-shop invoice sequence is a separate database-backed change.
 - 2026-11-20 — Added an `INV-`-prefilled Returns input that accepts digits for new short invoices while preserving full legacy IDs and receipt links; prepared an owner-run atomic per-shop sequence with backfill, read-only test, rollback, and smoke-test instructions. Owner later reported running apply and test; results and app-level smoke testing remain unverified.
@@ -244,15 +245,15 @@ The future per-shop barcode cutover must backfill one registry across both `medi
 - Keep factual claims grounded in current code/docs; write **unknown** where verification is missing.
 
 <!-- AUTO:START -->
-Generated at (UTC): 2026-11-20T18:52:21.646Z
+Generated at (UTC): 2026-11-22T12:50:20.861Z
 Git branch: feature/team-view-manage-users
 
 Last 5 commit subjects:
+- feat: finish pharmacy workflows and public receipts
 - fix: skip shop stock alerts for super admins
 - feat: add super admin settings and receipt controls
 - feat: add receipt QR and role demo workflows
 - fix: wait for receipt content before printing
-- fix: default POS discounts to rupees and unblock demo loading
 
 npm scripts:
 - - `dev`: `vite --port=3000 --host=0.0.0.0`
