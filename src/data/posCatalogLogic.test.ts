@@ -35,6 +35,16 @@ test('POS catalog response guard accepts safe catalog rows', () => {
   assert.equal(isPosCatalogResponse([]), true);
 });
 
+test('POS catalog response guard accepts empty labels allowed by database columns', () => {
+  assert.equal(isPosCatalogResponse([{
+    ...product,
+    code: '',
+    brandName: '',
+    units: [{ ...product.units[0], name: '' }],
+    batches: [{ ...product.batches[0], batchNumber: '' }],
+  }]), true);
+});
+
 test('POS catalog response guard rejects malformed or cost-bearing fields', () => {
   assert.equal(isPosCatalogResponse([{ ...product, units: [] }]), false);
   assert.equal(isPosCatalogResponse([{

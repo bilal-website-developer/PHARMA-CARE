@@ -103,7 +103,7 @@ function isUnit(value: unknown): value is RawPosCatalogUnit {
   return isRecord(value)
     && hasExactKeys(value, UNIT_KEYS)
     && isNonEmptyString(value.id)
-    && isNonEmptyString(value.name)
+    && typeof value.name === 'string'
     && Number.isSafeInteger(value.conversionFactor)
     && Number(value.conversionFactor) > 0
     && typeof value.isDefaultSaleUnit === 'boolean'
@@ -115,7 +115,7 @@ function isBatch(value: unknown): value is RawPosCatalogBatch {
   return isRecord(value)
     && hasExactKeys(value, BATCH_KEYS)
     && isNonEmptyString(value.id)
-    && isNonEmptyString(value.batchNumber)
+    && typeof value.batchNumber === 'string'
     && isDate(value.expiryDate)
     && isDate(value.receivedDate)
     && Number.isSafeInteger(value.quantitySmallestUnit)
@@ -128,9 +128,9 @@ function isProduct(value: unknown): value is RawPosCatalogProduct {
   return isRecord(value)
     && hasExactKeys(value, PRODUCT_KEYS)
     && isNonEmptyString(value.id)
-    && isNonEmptyString(value.code)
+    && typeof value.code === 'string'
     && (typeof value.barcode === 'string' || value.barcode === null)
-    && isNonEmptyString(value.brandName)
+    && typeof value.brandName === 'string'
     && typeof value.genericName === 'string'
     && (typeof value.strength === 'string' || value.strength === null)
     && typeof value.category === 'string'
