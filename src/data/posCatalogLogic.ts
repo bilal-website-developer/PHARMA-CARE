@@ -58,7 +58,7 @@ interface RawPosCatalogProduct {
   batches: RawPosCatalogBatch[];
 }
 
-const PRODUCT_KEYS = [
+const PRODUCT_REQUIRED_KEYS = [
   'id',
   'code',
   'barcode',
@@ -71,8 +71,8 @@ const PRODUCT_KEYS = [
   'units',
   'batches',
 ];
-const UNIT_KEYS = ['id', 'name', 'conversionFactor', 'isDefaultSaleUnit', 'pricePerUnitPaisa'];
-const BATCH_KEYS = [
+const UNIT_REQUIRED_KEYS = ['id', 'name', 'conversionFactor', 'isDefaultSaleUnit', 'pricePerUnitPaisa'];
+const BATCH_REQUIRED_KEYS = [
   'id',
   'batchNumber',
   'expiryDate',
@@ -87,8 +87,8 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-function hasExactKeys(value: Record<string, unknown>, keys: readonly string[]): boolean {
-  return Object.keys(value).length === keys.length && keys.every((key) => key in value);
+function hasRequiredKeys(value: Record<string, unknown>, keys: readonly string[]): boolean {
+  return keys.every((key) => Object.prototype.hasOwnProperty.call(value, key));
 }
 
 function isNonEmptyString(value: unknown): value is string {
@@ -101,7 +101,7 @@ function isDate(value: unknown): value is string {
 
 function isUnit(value: unknown): value is RawPosCatalogUnit {
   return isRecord(value)
-    && hasExactKeys(value, UNIT_KEYS)
+    && hasRequiredKeys(value, UNIT_REQUIRED_KEYS)
     && isNonEmptyString(value.id)
     && typeof value.name === 'string'
     && Number.isSafeInteger(value.conversionFactor)
@@ -113,7 +113,7 @@ function isUnit(value: unknown): value is RawPosCatalogUnit {
 
 function isBatch(value: unknown): value is RawPosCatalogBatch {
   return isRecord(value)
-    && hasExactKeys(value, BATCH_KEYS)
+    && hasRequiredKeys(value, BATCH_REQUIRED_KEYS)
     && isNonEmptyString(value.id)
     && typeof value.batchNumber === 'string'
     && isDate(value.expiryDate)
@@ -126,7 +126,7 @@ function isBatch(value: unknown): value is RawPosCatalogBatch {
 
 function isProduct(value: unknown): value is RawPosCatalogProduct {
   return isRecord(value)
-    && hasExactKeys(value, PRODUCT_KEYS)
+    && hasRequiredKeys(value, PRODUCT_REQUIRED_KEYS)
     && isNonEmptyString(value.id)
     && typeof value.code === 'string'
     && (typeof value.barcode === 'string' || value.barcode === null)
@@ -167,10 +167,30 @@ export function toPosCatalogProducts(
   rows: readonly RawPosCatalogProduct[],
 ): PosCatalogProduct[] {
   return rows.map((product) => ({
-    ...product,
+    id: product.id,
+    code: product.code,
+    barcode: product.barcode,
+    brandName: product.brandName,
+    genericName: product.genericName,
+    strength: product.strength,
+    category: product.category,
+    company: product.company,
+    drugClass: product.drugClass,
+    units: product.units.map((unit) => ({
+      id: unit.id,
+      name: unit.name,
+      conversionFactor: unit.conversionFactor,
+      isDefaultSaleUnit: unit.isDefaultSaleUnit,
+      pricePerUnitPaisa: unit.pricePerUnitPaisa,
+    })),
     batches: product.batches.map((batch) => ({
-      ...batch,
+      id: batch.id,
       productId: product.id,
+      batchNumber: batch.batchNumber,
+      expiryDate: batch.expiryDate,
+      receivedDate: batch.receivedDate,
+      quantitySmallestUnit: batch.quantitySmallestUnit,
+      status: batch.status,
     })),
   }));
 }

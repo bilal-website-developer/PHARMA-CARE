@@ -144,7 +144,7 @@ Owner Q6 ACL evidence: direct authenticated writes exist on customers, khata_ent
 
 ## Known issues and Later
 
-- POS catalog recovery (2026-12-01): the client still requires the expected POS catalog field allowlist, but now accepts empty code/product/unit/batch labels allowed by the database schema. Added `public/sw.js` as a one-time self-unregistering worker because the deployed `/sw.js` URL was returning the SPA HTML fallback and the screenshot showed a stale worker fetch failure. These changes are local only; live POS catalog response and Vercel behavior must be verified after deployment.
+- POS catalog recovery (2026-12-01): the client validates required POS fields while tolerating additive RPC fields and explicitly projects only approved product/unit/batch fields into POS state, preventing extra cost/supplier fields from being consumed. It also accepts empty labels allowed by the database schema. The Vercel preview was confirmed to serve the previous fix, but its catalog error remained; the authenticated live RPC payload is still unavailable for inspection. Added `public/sw.js` as a one-time self-unregistering worker because the deployed `/sw.js` URL was returning the SPA HTML fallback. The follow-up parser fix remains local until deployed and retested.
 - Approval automation is implemented locally in the frontend and `supabase/fresh/features/202611200004_approval_automation.sql`, with a read-only test, guarded rollback, and rollout notes. SQL has not been run and runtime behavior is unverified. Both per-shop settings default off and require Shop Admin plus Settings and Operational Limits grants. Newly created print requests open the requester's normal browser print dialog (not silent printing) with an atomic one-time claim; older/reused pending requests remain manual. Only new auto-processed returns are affected; existing refund/credit logic is used and each returned batch is quarantined, never auto-restocked. Owner must review/apply the SQL package, run its test, deploy the matching frontend, and verify in a test shop before enabling.
 - Query 050G owner output confirms authenticated `master_data_overview()`, `pos_customers()`, `sales_history(integer)`, and `record_customer_payment(uuid, integer, text)` lacked current-shop checks; the first three read across all shops, while payment used a customer ID without a same-shop guard. `save_customer(...)` relied on the shop-assignment trigger rather than explicit RPC scope. Prepared 050H replacements and safe rollback; owner reports its smoke test PASS for all five RPCs. The assistant has not independently applied or runtime-tested SQL. Anon and PUBLIC execute were false in the supplied 050G result.
 - The S5 preflight found `stock_alerts_summary(integer)` unscoped and `stock_alerts_list()` absent; the owner reports 052 applied, all 053 checks passed, and 054 returned `unscoped_business_count = 0`.
@@ -194,7 +194,7 @@ Owner Q6 ACL evidence: direct authenticated writes exist on customers, khata_ent
 
 ## Changelog
 
-- 2026-12-01 — Aligned POS catalog validation with database-allowed empty labels while preserving the strict response key allowlist; added focused coverage. Added a self-removing `/sw.js` to clear stale service-worker registrations after confirming the deployed path currently falls through to the SPA HTML. Live catalog response and frontend deployment remain unverified.
+- 2026-12-01 — Made POS catalog parsing tolerate additive RPC fields while explicitly projecting the approved fields into POS state, and added coverage proving extra cost/supplier fields are not consumed. The preview serves the earlier empty-label fix but still reports an invalid catalog response; the authenticated RPC payload remains uninspected. Added a one-time self-removing `/sw.js` for the deployed HTML fallback. Follow-up fix awaits deployment and live retest.
 - 2026-11-25 — Prepared a copyable AI handoff overview in the conversation covering Pharma Care's purpose, frontend layout, 22 registered staff routes (21 sidebar entries), separate public/demo/customer-display routes, role model with Super Admin described as Developer/platform administrator, feature areas, stack, and persistence/deployment caveats. No application code changed.
 - 2026-11-22 — Compared localhost with `pharma-care-two-beryl.vercel.app`: the localhost screenshot matches current Super Admin rules (invoice count; no shop-only “My print requests”), while production shows behavior that contradicts `src/App.tsx` and `src/components/sidebarPages.ts`, indicating deployment drift. Large/Normal text is stored in origin-scoped browser storage (`html.large-ui` uses an 18px root font), so localhost and Vercel can retain different choices. Added a profile-menu text-size control accessible to Super Admins; choose Normal text separately on each site to match scale. Redeploy the current frontend to Vercel and hard-refresh to align production behavior; deployment was not performed from this workspace.
 - 2026-11-20 — Added exact-ID Sales History recovery for malformed successful POS RPC responses; unreconciled responses now explicitly warn to check Sales History before retrying. Replaced Dashboard/Reports client-side profit guesses with a permission-checked aggregate RPC, made chart values and bill counts always visible, hid the signed-in user from Manage Users, removed the Shop Admin “My Team” section and the untracked Close Day returns placeholder, and prepared owner-run profit and Settings-permission repair SQL. SQL was not run; profit display requires the owner to apply the new RPC package.
@@ -248,15 +248,15 @@ The future per-shop barcode cutover must backfill one registry across both `medi
 - Keep factual claims grounded in current code/docs; write **unknown** where verification is missing.
 
 <!-- AUTO:START -->
-Generated at (UTC): 2026-12-01T15:24:44.296Z
+Generated at (UTC): 2026-12-01T15:46:39.912Z
 Git branch: feature/team-view-manage-users
 
 Last 5 commit subjects:
+- fix: accept valid POS catalog labels
 - fix: align display settings across hosts
 - feat: finish pharmacy workflows and public receipts
 - fix: skip shop stock alerts for super admins
 - feat: add super admin settings and receipt controls
-- feat: add receipt QR and role demo workflows
 
 npm scripts:
 - - `dev`: `vite --port=3000 --host=0.0.0.0`

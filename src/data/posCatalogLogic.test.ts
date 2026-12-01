@@ -1,7 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { BatchStatus, DrugClass } from '../types/pharmacy';
-import { getRequiredSmallestUnits, isPosCatalogResponse } from './posCatalogLogic';
+import {
+  getRequiredSmallestUnits,
+  isPosCatalogResponse,
+  toPosCatalogProducts,
+} from './posCatalogLogic';
 
 const product = {
   id: 'medicine-1',
@@ -45,18 +49,25 @@ test('POS catalog response guard accepts empty labels allowed by database column
   }]), true);
 });
 
-test('POS catalog response guard rejects malformed or cost-bearing fields', () => {
+test('POS catalog response guard accepts additive fields but excludes them from POS data', () => {
+  const response: unknown = [{
+    ...product,
+    costPaisaPerUnit: 100,
+    units: [{ ...product.units[0], supplierName: 'Private supplier' }],
+    batches: [{ ...product.batches[0], costPaisaPerUnit: 100 }],
+  }];
+
+  assert.equal(isPosCatalogResponse(response), true);
+  if (!isPosCatalogResponse(response)) throw new Error('Expected catalog rows to pass validation.');
+  assert.deepEqual(toPosCatalogProducts(response), [{
+    ...product,
+    batches: [{ ...product.batches[0], productId: product.id }],
+  }]);
+});
+
+test('POS catalog response guard rejects malformed required fields', () => {
   assert.equal(isPosCatalogResponse([{ ...product, units: [] }]), false);
   assert.equal(isPosCatalogResponse([{
-    ...product,
-    batches: [{ ...product.batches[0], costPaisaPerUnit: 100 }],
-  }]), false);
-  assert.equal(isPosCatalogResponse([{
-    ...product,
-    units: [{ ...product.units[0], supplierName: 'Supplier' }],
-  }]), false);
-  assert.equal(isPosCatalogResponse([{
-    ...product,
     batches: [{ ...product.batches[0], quantitySmallestUnit: '20' }],
   }]), false);
 });
