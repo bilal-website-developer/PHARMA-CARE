@@ -27,6 +27,11 @@ export interface PosCatalogProduct {
   batches: PosCatalogBatch[];
 }
 
+export interface PosCatalogLoadResult {
+  products: PosCatalogProduct[];
+  invalidBatchCount: number;
+}
+
 interface RawPosCatalogUnit {
   id: string;
   name: string;
@@ -116,8 +121,8 @@ function isBatch(value: unknown): value is RawPosCatalogBatch {
     && hasRequiredKeys(value, BATCH_REQUIRED_KEYS)
     && isNonEmptyString(value.id)
     && typeof value.batchNumber === 'string'
-    && isDate(value.expiryDate)
-    && isDate(value.receivedDate)
+    && typeof value.expiryDate === 'string'
+    && typeof value.receivedDate === 'string'
     && Number.isSafeInteger(value.quantitySmallestUnit)
     && Number(value.quantitySmallestUnit) > 0
     && typeof value.status === 'string'
@@ -165,34 +170,48 @@ export function getRequiredSmallestUnits(quantity: number, conversionFactor: num
 
 export function toPosCatalogProducts(
   rows: readonly RawPosCatalogProduct[],
-): PosCatalogProduct[] {
-  return rows.map((product) => ({
-    id: product.id,
-    code: product.code,
-    barcode: product.barcode,
-    brandName: product.brandName,
-    genericName: product.genericName,
-    strength: product.strength,
-    category: product.category,
-    company: product.company,
-    drugClass: product.drugClass,
-    units: product.units.map((unit) => ({
-      id: unit.id,
-      name: unit.name,
-      conversionFactor: unit.conversionFactor,
-      isDefaultSaleUnit: unit.isDefaultSaleUnit,
-      pricePerUnitPaisa: unit.pricePerUnitPaisa,
-    })),
-    batches: product.batches.map((batch) => ({
-      id: batch.id,
-      productId: product.id,
-      batchNumber: batch.batchNumber,
-      expiryDate: batch.expiryDate,
-      receivedDate: batch.receivedDate,
-      quantitySmallestUnit: batch.quantitySmallestUnit,
-      status: batch.status,
-    })),
-  }));
+): PosCatalogLoadResult {
+  let invalidBatchCount = 0;
+  const products: PosCatalogProduct[] = [];
+
+  for (const product of rows) {
+    const validBatches = product.batches.filter((batch) => {
+      const valid = isDate(batch.expiryDate) && isDate(batch.receivedDate);
+      if (!valid) invalidBatchCount += 1;
+      return valid;
+    });
+    if (validBatches.length === 0) continue;
+
+    products.push({
+      id: product.id,
+      code: product.code,
+      barcode: product.barcode,
+      brandName: product.brandName,
+      genericName: product.genericName,
+      strength: product.strength,
+      category: product.category,
+      company: product.company,
+      drugClass: product.drugClass,
+      units: product.units.map((unit) => ({
+        id: unit.id,
+        name: unit.name,
+        conversionFactor: unit.conversionFactor,
+        isDefaultSaleUnit: unit.isDefaultSaleUnit,
+        pricePerUnitPaisa: unit.pricePerUnitPaisa,
+      })),
+      batches: validBatches.map((batch) => ({
+        id: batch.id,
+        productId: product.id,
+        batchNumber: batch.batchNumber,
+        expiryDate: batch.expiryDate,
+        receivedDate: batch.receivedDate,
+        quantitySmallestUnit: batch.quantitySmallestUnit,
+        status: batch.status,
+      })),
+    });
+  }
+
+  return { products, invalidBatchCount };
 }
 
 export function initialProductsToPosCatalog(products: Product[]): PosCatalogProduct[] {

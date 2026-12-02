@@ -59,7 +59,29 @@ test('POS catalog response guard accepts additive fields but excludes them from 
 
   assert.equal(isPosCatalogResponse(response), true);
   if (!isPosCatalogResponse(response)) throw new Error('Expected catalog rows to pass validation.');
-  assert.deepEqual(toPosCatalogProducts(response), [{
+  const result = toPosCatalogProducts(response);
+  assert.equal(result.invalidBatchCount, 0);
+  assert.deepEqual(result.products, [{
+    ...product,
+    batches: [{ ...product.batches[0], productId: product.id }],
+  }]);
+});
+
+test('POS catalog skips invalid-date batches without blocking valid products', () => {
+  const response: unknown = [
+    {
+      ...product,
+      batches: [{ ...product.batches[0], expiryDate: '27165-12-12' }],
+    },
+    product,
+  ];
+
+  assert.equal(isPosCatalogResponse(response), true);
+  if (!isPosCatalogResponse(response)) throw new Error('Expected catalog rows to pass structural validation.');
+
+  const result = toPosCatalogProducts(response);
+  assert.equal(result.invalidBatchCount, 1);
+  assert.deepEqual(result.products, [{
     ...product,
     batches: [{ ...product.batches[0], productId: product.id }],
   }]);

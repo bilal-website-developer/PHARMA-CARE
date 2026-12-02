@@ -1,11 +1,18 @@
 import { getSupabaseErrorMessage } from '../utils/supabaseError';
 import { supabase } from '../utils/supabase';
-import { isPosCatalogResponse, toPosCatalogProducts, type PosCatalogProduct } from './posCatalogLogic';
+import {
+  isPosCatalogResponse,
+  toPosCatalogProducts,
+  type PosCatalogLoadResult,
+} from './posCatalogLogic';
 import { getDemoPosCatalog } from './demoDataManager';
 
-export async function loadPosCatalog(): Promise<PosCatalogProduct[]> {
+export async function loadPosCatalog(): Promise<PosCatalogLoadResult> {
   if (!supabase) {
-    return getDemoPosCatalog();
+    return {
+      products: await getDemoPosCatalog(),
+      invalidBatchCount: 0,
+    };
   }
 
   try {

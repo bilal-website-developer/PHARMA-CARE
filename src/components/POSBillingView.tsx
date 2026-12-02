@@ -133,6 +133,7 @@ export const POSBillingView: React.FC<POSBillingViewProps> = ({
   const [products, setProducts] = useState<PosCatalogProduct[]>([]);
   const [catalogLoading, setCatalogLoading] = useState(true);
   const [catalogError, setCatalogError] = useState('');
+  const [catalogWarning, setCatalogWarning] = useState('');
   const [catalogRetry, setCatalogRetry] = useState(0);
   // Top Tabs
   const [activeTopTab, setActiveTopTab] = useState<'sale' | 'barcode'>('sale');
@@ -364,9 +365,20 @@ export const POSBillingView: React.FC<POSBillingViewProps> = ({
       const requestId = ++requestSequence;
       setCatalogLoading(true);
       setCatalogError('');
-      void (demoCatalog ? Promise.resolve(demoCatalog) : loadPosCatalog())
-        .then((catalog) => {
-          if (active && requestId === requestSequence) setProducts(catalog);
+      setCatalogWarning('');
+      void (demoCatalog
+        ? Promise.resolve({ products: demoCatalog, invalidBatchCount: 0 })
+        : loadPosCatalog())
+        .then(({ products: catalog, invalidBatchCount }) => {
+          if (active && requestId === requestSequence) {
+            setProducts(catalog);
+            if (invalidBatchCount > 0) {
+              const plural = invalidBatchCount !== 1;
+              setCatalogWarning(
+                `${invalidBatchCount} stock batch${plural ? 'es' : ''} with invalid expiry/received dates ${plural ? 'were' : 'was'} excluded from POS. Correct the batch dates before selling that stock.`,
+              );
+            }
+          }
         })
         .catch((error: unknown) => {
           if (active && requestId === requestSequence) {
@@ -1585,6 +1597,12 @@ export const POSBillingView: React.FC<POSBillingViewProps> = ({
               >
                 Retry
               </button>
+            </div>
+          )}
+
+          {catalogWarning && (
+            <div role="status" className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
+              {catalogWarning}
             </div>
           )}
 

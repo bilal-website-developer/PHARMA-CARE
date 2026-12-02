@@ -144,7 +144,7 @@ Owner Q6 ACL evidence: direct authenticated writes exist on customers, khata_ent
 
 ## Known issues and Later
 
-- POS catalog recovery (2026-12-01): the client validates required POS fields while tolerating additive RPC fields and explicitly projects only approved product/unit/batch fields into POS state, preventing extra cost/supplier fields from being consumed. It also accepts empty labels allowed by the database schema. The Vercel preview first served the earlier empty-label fix but still errored; the follow-up parser fix is now pushed and the preview serves a new POS bundle. The authenticated live RPC payload and successful shop-data load remain unverified. Added `public/sw.js` as a one-time self-unregistering worker because the deployed `/sw.js` URL was returning the SPA HTML fallback.
+- POS catalog recovery (2026-12-01): an owner-provided authenticated `pos_catalog()` response returned HTTP 200 but included product `SMD-27`, batch `162379`, with expiry `27165-12-12`, which fails the client's four-digit-year date check and previously rejected the entire catalog. The current local mitigation excludes batches with malformed expiry/received-date strings and shows a POS warning while preserving valid catalog rows. This does not correct the database; verify the true expiry against the package or authoritative purchase records before an owner-managed correction. The mitigation is not yet pushed or deployed. Earlier fixes tolerate additive RPC fields, project only approved fields into POS state, accept empty labels permitted by the schema, and add a one-time self-unregistering `public/sw.js` for the deployed HTML fallback.
 - Approval automation is implemented locally in the frontend and `supabase/fresh/features/202611200004_approval_automation.sql`, with a read-only test, guarded rollback, and rollout notes. SQL has not been run and runtime behavior is unverified. Both per-shop settings default off and require Shop Admin plus Settings and Operational Limits grants. Newly created print requests open the requester's normal browser print dialog (not silent printing) with an atomic one-time claim; older/reused pending requests remain manual. Only new auto-processed returns are affected; existing refund/credit logic is used and each returned batch is quarantined, never auto-restocked. Owner must review/apply the SQL package, run its test, deploy the matching frontend, and verify in a test shop before enabling.
 - Query 050G owner output confirms authenticated `master_data_overview()`, `pos_customers()`, `sales_history(integer)`, and `record_customer_payment(uuid, integer, text)` lacked current-shop checks; the first three read across all shops, while payment used a customer ID without a same-shop guard. `save_customer(...)` relied on the shop-assignment trigger rather than explicit RPC scope. Prepared 050H replacements and safe rollback; owner reports its smoke test PASS for all five RPCs. The assistant has not independently applied or runtime-tested SQL. Anon and PUBLIC execute were false in the supplied 050G result.
 - The S5 preflight found `stock_alerts_summary(integer)` unscoped and `stock_alerts_list()` absent; the owner reports 052 applied, all 053 checks passed, and 054 returned `unscoped_business_count = 0`.
@@ -194,6 +194,7 @@ Owner Q6 ACL evidence: direct authenticated writes exist on customers, khata_ent
 
 ## Changelog
 
+- 2026-12-01 — Traced the persistent POS catalog error to the malformed five-digit expiry `27165-12-12` in batch `162379` (`SMD-27`). Added a local defensive fix that excludes malformed-date batches, keeps other valid catalog items available, and displays a warning. Verified POS catalog tests, lint, and production build; the source database record still requires expiry verification and correction, and this fix has not yet been pushed or deployed.
 - 2026-12-01 — Made POS catalog parsing tolerate additive RPC fields while explicitly projecting the approved fields into POS state, and added coverage proving extra cost/supplier fields are not consumed. The follow-up commit is pushed and the Vercel preview now serves a new POS bundle; successful loading against authenticated live shop data remains unverified. Added a one-time self-removing `/sw.js` for the deployed HTML fallback.
 - 2026-11-25 — Prepared a copyable AI handoff overview in the conversation covering Pharma Care's purpose, frontend layout, 22 registered staff routes (21 sidebar entries), separate public/demo/customer-display routes, role model with Super Admin described as Developer/platform administrator, feature areas, stack, and persistence/deployment caveats. No application code changed.
 - 2026-11-22 — Compared localhost with `pharma-care-two-beryl.vercel.app`: the localhost screenshot matches current Super Admin rules (invoice count; no shop-only “My print requests”), while production shows behavior that contradicts `src/App.tsx` and `src/components/sidebarPages.ts`, indicating deployment drift. Large/Normal text is stored in origin-scoped browser storage (`html.large-ui` uses an 18px root font), so localhost and Vercel can retain different choices. Added a profile-menu text-size control accessible to Super Admins; choose Normal text separately on each site to match scale. Redeploy the current frontend to Vercel and hard-refresh to align production behavior; deployment was not performed from this workspace.
@@ -248,15 +249,15 @@ The future per-shop barcode cutover must backfill one registry across both `medi
 - Keep factual claims grounded in current code/docs; write **unknown** where verification is missing.
 
 <!-- AUTO:START -->
-Generated at (UTC): 2026-12-01T15:52:05.210Z
+Generated at (UTC): 2026-12-02T16:47:40.299Z
 Git branch: feature/team-view-manage-users
 
 Last 5 commit subjects:
+- docs: record POS preview deployment status
 - fix: tolerate additive POS catalog fields
 - fix: accept valid POS catalog labels
 - fix: align display settings across hosts
 - feat: finish pharmacy workflows and public receipts
-- fix: skip shop stock alerts for super admins
 
 npm scripts:
 - - `dev`: `vite --port=3000 --host=0.0.0.0`
